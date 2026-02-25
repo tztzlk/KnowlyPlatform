@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  user
+  admin
+}
+
+enum Segment {
+  school
+  student
+}
+
+enum RoadmapStatus {
+  active
+  archived
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+enum ProjectStatus {
+  todo
+  in_progress
+  submitted
+  reviewed
+}
+
+model Track {
+  id                 String                 @id @default(cuid())
+  slug               String                 @unique
+  name               String
+  summary            String
+  segment            Segment                @default(student)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  weightsJson        Json
+  skillsJson         Json
+  roadmaps           Roadmap[]
+  taskTemplates      TrackTaskTemplate[]
+  projectTemplates   TrackProjectTemplate[]
+  selectedByProfiles UserProfile[]          @relation("UserProfileSelectedTrack")
+}
+
+model TrackTaskTemplate {
+  id           String   @id @default(cuid())
+  trackId      String
+  title        String
+  description  String
+  estimatedMin Int
+  difficulty   Int
+  skillsJson   Json
+  outcomeDelta Int
+  order        Int
+  createdAt    DateTime @default(now())
+  track        Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([trackId, order])
+}
+
+model TrackProjectTemplate {
+  id             String   @id @default(cuid())
+  trackId        String
+  title          String
+  description    String
+  expectedOutput String
+  order          Int
+  createdAt      DateTime @default(now())
+  track          Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([trackId, order])
+}
+
+model User {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  passwordHash String?
+  name         String?
+  role         UserRole            @default(user)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  profile      UserProfile?
+  skills       UserSkill[]
+  roadmaps     Roadmap[]
+  completions  TaskCompletion[]
+  projects     Project[]
+  submissions  ProjectSubmission[]
+  outcomes     OutcomeSnapshot[]
+  sessions     Session[]
+  accounts     Account[]
+}
+
+model UserProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  segment         Segment
+  direction       String
+  strengthsJson   Json?
+  workStyleJson   Json?
+  interestsJson   Json?
+  streakCount     Int       @default(0)
+  streakLastDate  DateTime?
+  dailyTasksDate  DateTime?
+  todayTaskIds    Json?
+  selectedTrackId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selectedTrack   Track?    @relation("UserProfileSelectedTrack", fields: [selectedTrackId], references: [id], onDelete: SetNull)
+
+  @@index([segment])
+  @@index([updatedAt])
+  @@index([selectedTrackId])
+}
+
+model Skill {
+  id        String      @id @default(cuid())
+  name      String
+  segment   Segment?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  users     UserSkill[]
+
+  @@unique([name, segment])
+}
+
+model UserSkill {
+  id        String   @id @default(cuid())
+  userId    String
+  skillId   String
+  level     Int      @default(0)
+  trend     Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill     Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@index([updatedAt])
+}
+
+model Roadmap {
+  id        String         @id @default(cuid())
+  userId    String
+  direction String
+  status    RoadmapStatus  @default(active)
+  trackId   String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     Track?         @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  stages    RoadmapStage[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([trackId])
+}
+
+model RoadmapStage {
+  id         String   @id @default(cuid())
+  roadmapId  String
+  title      String
+  order      Int
+  isUnlocked Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  roadmap    Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  tasks      Task[]
+
+  @@unique([roadmapId, order])
+  @@index([roadmapId])
+}
+
+model Task {
+  id                    String           @id @default(cuid())
+  stageId               String
+  title                 String
+  description           String
+  estimatedMinutes      Int
+  difficulty            Int
+  status                TaskStatus       @default(todo)
+  skillsJson            Json?
+  createdFromTemplateId String?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  stage                 RoadmapStage     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  completions           TaskCompletion[]
+
+  @@index([stageId])
+  @@index([status])
+}
+
+model TaskCompletion {
+  id          String   @id @default(cuid())
+  taskId      String
+  userId      String
+  note        String?
+  completedAt DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, completedAt])
+  @@index([taskId])
+}
+
+model Project {
+  id             String              @id @default(cuid())
+  userId         String
+  title          String
+  description    String
+  expectedOutput String
+  status         ProjectStatus       @default(todo)
+  score          Int?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissions    ProjectSubmission[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model ProjectSubmission {
+  id          String   @id @default(cuid())
+  projectId   String
+  userId      String
+  link        String
+  notes       String?
+  submittedAt DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([userId, submittedAt])
+}
+
+model OutcomeSnapshot {
+  id          String   @id @default(cuid())
+  userId      String
+  segment     Segment
+  probability Int
+  reasonJson  Json?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([segment])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

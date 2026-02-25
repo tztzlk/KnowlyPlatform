@@ -1,0 +1,13 @@
+export { LandingHeader } from "./LandingHeader";
+export { LandingHero } from "./LandingHero";
+export { LandingHowItWorks } from "./LandingHowItWorks";
+export { LandingFeatures } from "./LandingFeatures";
+export { LandingPlatformPreview } from "./LandingPlatformPreview";
+export { LandingSegments } from "./LandingSegments";
+export { LandingTestimonial } from "./LandingTestimonial";
+export { LandingCTA } from "./LandingCTA";
+export { LandingForSchools } from "./LandingForSchools";
+export { LandingPricing } from "./LandingPricing";
+export { LandingFAQ } from "./LandingFAQ";
+export { LandingContact } from "./LandingContact";
+export { LandingFooter } from "./LandingFooter";

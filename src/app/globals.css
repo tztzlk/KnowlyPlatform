@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
+@source "./**/*.{ts,tsx}";
+@source "../components/**/*.{ts,tsx}";
+
+/* Class-based dark mode (toggle + system via ThemeProvider) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light theme (default) */
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --card: #fafafa;
+  --card-foreground: #171717;
+  --border: #e5e5e5;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
 }
 
+/* Dark theme */
+.dark {
+  --background: #0b0b0f;
+  --foreground: #ededed;
+  --card: rgba(255, 255, 255, 0.05);
+  --card-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.1);
+  --muted: rgba(255, 255, 255, 0.05);
+  --muted-foreground: #a1a1aa;
+  --primary: #10b981;
+  --primary-foreground: #ffffff;
+}
+
+/* Tailwind v4: map CSS vars to utility classes */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Platform accent (shared in both themes for glow etc.) */
+:root,
+.dark {
+  --platform-accent: #10b981;
+  --platform-accent-glow: rgba(16, 185, 129, 0.2);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Micro-animations (no libs) */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--platform-accent-glow); }
+  50% { box-shadow: 0 0 20px 4px var(--platform-accent-glow); }
+}
+
+@keyframes xp-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes task-done-slide {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.6; transform: translateX(4px); }
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 0.6s ease-out;
+}
+
+.animate-xp-pop {
+  animation: xp-pop 0.4s ease-out;
+}
+
+.animate-task-done {
+  animation: task-done-slide 0.3s ease-out forwards;
 }

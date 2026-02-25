@@ -1,0 +1,10 @@
+{
+  "appName": "Knowly",
+  "dashboard": "Dashboard",
+  "roadmap": "Roadmap",
+  "projects": "Projects",
+  "analytics": "Analytics",
+  "profile": "Profile",
+  "settings": "Settings",
+  "onboardingStart": "Start skill analysis"
+}
